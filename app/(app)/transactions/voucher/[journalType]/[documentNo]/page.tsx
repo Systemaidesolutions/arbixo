@@ -79,8 +79,13 @@ export default async function VoucherPage({ params }: { params: { journalType: s
     PURCHASE_ON_ACCOUNT: { classifications: ["ACCOUNTS_PAYABLE"], side: "creditAmount" },
   };
   const balancingSpec = BALANCING_CLASSIFICATION[journalType];
+  // Also require the relevant side to be the nonzero one — not just the
+  // first matching classification. Normally there's only one cash/bank (or
+  // AR/AP) line, so this never mattered; it breaks for e.g. a bank-to-bank
+  // transfer, where BOTH lines are CASH_IN_BANK and the first one by line
+  // order can be the DEBIT side, whose creditAmount is 0.
   const balancingLine = balancingSpec
-    ? entries.find((e) => balancingSpec.classifications.includes(e.account.classification))
+    ? entries.find((e) => balancingSpec.classifications.includes(e.account.classification) && Number(e[balancingSpec.side]) > 0)
     : undefined;
   const netAmount = balancingLine ? Number(balancingLine[balancingSpec!.side]) : particularsTotal;
 
