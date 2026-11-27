@@ -212,6 +212,7 @@ export const EINVOICING_NAV_SECTIONS: NavSection[] = [
       { href: "/einvoicing/settings", label: "E-invoicing settings", icon: "vat" },
       { href: "/company/branches", label: "Branches", icon: "companies" },
       { href: "/company/setup", label: "Company details", icon: "company" },
+      { href: "/einvoicing/manual", label: "User manual", icon: "manual" },
     ],
   },
 ];
