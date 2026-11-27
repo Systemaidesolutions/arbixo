@@ -11,8 +11,9 @@ const SUBTYPES: SubscriberSubtype[] = ["MANAGER", "USER", "REPORT_CREATOR"];
 const APPS = [
   { key: "accounting", name: "Accounting" },
   { key: "payroll", name: "Payroll" },
+  { key: "einvoicing", name: "E-Invoicing" },
 ];
-const BOTH = ["accounting", "payroll"];
+const BOTH = ["accounting", "payroll", "einvoicing"];
 
 export function AdminUserForm({
   mode,

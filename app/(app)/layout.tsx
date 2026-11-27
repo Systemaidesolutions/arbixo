@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { appForRequestPath, currentRequestPath } from "@/lib/appAccess";
-import { APP_COOKIE, type AppKey } from "@/lib/navigation";
+import { APP_COOKIE, isAppKey, type AppKey } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserRecord } from "@/lib/currentUser";
 import { getAdminActingAsCompanyId } from "@/lib/adminActingAs";
@@ -75,7 +75,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const allowedApps = await resolveActiveCompanyApps(record);
   const pathApp = appForRequestPath(currentRequestPath());
   if (pathApp && !allowedApps.includes(pathApp)) redirect("/apps");
-  const cookieApp: AppKey = cookies().get(APP_COOKIE)?.value === "payroll" ? "payroll" : "accounting";
+  const rawApp = cookies().get(APP_COOKIE)?.value;
+  const cookieApp: AppKey = isAppKey(rawApp) ? rawApp : "accounting";
   const selectedApp: AppKey = allowedApps.includes(cookieApp) ? cookieApp : allowedApps[0];
 
   // Access groups (Admin › User access): a page this user's access doesn't

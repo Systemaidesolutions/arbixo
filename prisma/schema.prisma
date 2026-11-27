@@ -1835,3 +1835,156 @@ model CashAdvanceDeduction {
   @@unique([cashAdvanceId, payrollRunId])
   @@index([payrollRunId])
 }
+
+// ---------------------------------------------------------------------------
+// ARbixo E-Invoicing (third app, /einvoicing): BIR-compliant sales invoices,
+// credit/debit notes and their submission to the BIR Electronic Invoicing
+// System (EIS). Customers are the shared Customer master. See lib/einvoicing.
+// ---------------------------------------------------------------------------
+
+enum EInvoiceType {
+  INVOICE
+  CREDIT_NOTE
+  DEBIT_NOTE
+}
+
+enum EInvoiceStatus {
+  DRAFT
+  ISSUED
+  CANCELLED
+}
+
+enum EisStatus {
+  NOT_SUBMITTED
+  PROCESSING // sent, waiting for the BIR's acknowledgement
+  ACKNOWLEDGED
+  FAILED // rejected or not sent; fix and resubmit
+}
+
+model EInvoiceSetup {
+  id                 String   @id @default(cuid())
+  companyId          String   @unique
+  invoicePrefix      String   @default("SI")
+  creditNotePrefix   String   @default("CN")
+  debitNotePrefix    String   @default("DN")
+  nextInvoiceNo      Int      @default(1)
+  nextCreditNoteNo   Int      @default(1)
+  nextDebitNoteNo    Int      @default(1)
+  pricesIncludeVat   Boolean  @default(true) // unit prices entered VAT-inclusive
+  defaultTerms       String?
+  footerNote         String?
+  // EIS connection. TEST = built-in simulator (no data leaves ARbixo);
+  // LIVE needs the company's BIR EIS accreditation and API credentials.
+  eisMode            String   @default("TEST")
+  eisAccreditationNo String?
+  eisClientId        String?
+  autoSubmit         Boolean  @default(false) // submit to the BIR as soon as an invoice is issued
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model EInvoiceProduct {
+  id          String   @id @default(cuid())
+  companyId   String
+  code        String
+  name        String
+  description String?
+  unit        String? // pcs, hr, lot…
+  unitPrice   Decimal  @default(0) @db.Decimal(18, 4)
+  vatType     String   @default("VATABLE") // VATABLE | ZERO_RATED | EXEMPT
+  isService   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, code])
+}
+
+model EInvoice {
+  id              String         @id @default(cuid())
+  companyId       String
+  type            EInvoiceType   @default(INVOICE)
+  number          String // e.g. SI-2026-000123; assigned when issued (drafts: DRAFT-…)
+  date            DateTime
+  dueDate         DateTime?
+  customerId      String?
+  // Buyer details as printed (copied from the customer, editable per invoice).
+  buyerName       String
+  buyerTin        String?
+  buyerAddress    String?
+  buyerEmail      String?
+  // Credit / debit notes point at the invoice they adjust.
+  refInvoice      EInvoice?      @relation("EInvoiceNotes", fields: [refInvoiceId], references: [id], onDelete: SetNull)
+  refInvoiceId    String?
+  notes           EInvoice[]     @relation("EInvoiceNotes")
+  reason          String? // why the note was issued
+  terms           String?
+  remarks         String?
+  locationId      String? // branch
+  vatableSales    Decimal        @default(0) @db.Decimal(18, 2)
+  zeroRatedSales  Decimal        @default(0) @db.Decimal(18, 2)
+  vatExemptSales  Decimal        @default(0) @db.Decimal(18, 2)
+  vatAmount       Decimal        @default(0) @db.Decimal(18, 2)
+  discount        Decimal        @default(0) @db.Decimal(18, 2)
+  totalAmount     Decimal        @default(0) @db.Decimal(18, 2)
+  status          EInvoiceStatus @default(DRAFT)
+  issuedAt        DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  eisStatus       EisStatus      @default(NOT_SUBMITTED)
+  eisSubmissionId String?
+  eisAckNo        String?
+  eisSubmittedAt  DateTime?
+  eisAckAt        DateTime?
+  eisError        String?
+  createdById     String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  lines       EInvoiceLine[]
+  submissions EisSubmission[]
+
+  @@unique([companyId, number])
+  @@index([companyId, type, date])
+  @@index([companyId, eisStatus])
+}
+
+model EInvoiceLine {
+  id          String   @id @default(cuid())
+  eInvoice    EInvoice @relation(fields: [eInvoiceId], references: [id], onDelete: Cascade)
+  eInvoiceId  String
+  lineNo      Int
+  productId   String?
+  description String
+  unit        String?
+  quantity    Decimal  @db.Decimal(18, 4)
+  unitPrice   Decimal  @db.Decimal(18, 4)
+  discount    Decimal  @default(0) @db.Decimal(18, 2)
+  vatType     String   @default("VATABLE") // VATABLE | ZERO_RATED | EXEMPT
+  netAmount   Decimal  @db.Decimal(18, 2) // net of VAT, after discount
+  vatAmount   Decimal  @default(0) @db.Decimal(18, 2)
+
+  @@index([eInvoiceId])
+}
+
+// Every submission attempt to the BIR EIS (or the TEST simulator), with the
+// payload sent and the response, for the audit trail.
+model EisSubmission {
+  id           String    @id @default(cuid())
+  companyId    String
+  eInvoice     EInvoice  @relation(fields: [eInvoiceId], references: [id], onDelete: Cascade)
+  eInvoiceId   String
+  attempt      Int
+  mode         String // TEST | LIVE
+  status       EisStatus
+  submissionId String?
+  ackNo        String?
+  message      String?
+  request      Json
+  response     Json?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+
+  @@index([eInvoiceId])
+  @@index([companyId, createdAt])
+}

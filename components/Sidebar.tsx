@@ -48,6 +48,7 @@ import {
   ADMIN_NAV_SECTIONS,
   HISTORY_SECTION,
   PAYROLL_NAV_SECTIONS,
+  EINVOICING_NAV_SECTIONS,
   APP_HOME,
   appForPath,
   isNavGroup,
@@ -74,6 +75,7 @@ const SUBSCRIPTION_PAYMENTS_LINK = { href: "/subscription/payments", label: "Sub
 // group (ledger browsers + audit trail) and a company-backup option in Setup.
 function sectionsFor(role: "ADMIN" | "USER", subtype: SubscriberSubtype | null, app: AppKey): NavSection[] {
   if (role === "ADMIN") return ADMIN_NAV_SECTIONS;
+  if (app === "einvoicing") return EINVOICING_NAV_SECTIONS;
   if (app === "payroll") {
     return PAYROLL_NAV_SECTIONS.map((s) => (s.title === "Setup" ? { ...s, links: [...s.links, SUBSCRIPTION_PAYMENTS_LINK] } : s));
   }

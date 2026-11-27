@@ -139,13 +139,14 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
-// ARbixo is two apps on one login: Accounting (NAV_SECTIONS above) and
-// Payroll. The user picks one on /apps after signing in; the choice is kept
+// ARbixo is three apps on one login: Accounting (NAV_SECTIONS above),
+// Payroll and E-Invoicing. The user picks one on /apps after signing in; the choice is kept
 // in the APP_COOKIE cookie and decides which sidebar they see.
-export type AppKey = "accounting" | "payroll";
+export type AppKey = "accounting" | "payroll" | "einvoicing";
+export const isAppKey = (v: unknown): v is AppKey => v === "accounting" || v === "payroll" || v === "einvoicing";
 export const APP_COOKIE = "arbixo_app";
-export const APP_HOME: Record<AppKey, string> = { accounting: "/dashboard", payroll: "/payroll" };
-export const APP_LABEL: Record<AppKey, string> = { accounting: "Accounting", payroll: "Payroll" };
+export const APP_HOME: Record<AppKey, string> = { accounting: "/dashboard", payroll: "/payroll", einvoicing: "/einvoicing" };
+export const APP_LABEL: Record<AppKey, string> = { accounting: "Accounting", payroll: "Payroll", einvoicing: "E-Invoicing" };
 
 // Routes that belong to one app only. Anything else (profile, branches,
 // company details, employee master…) is shared and keeps the cookie's app.
@@ -153,6 +154,7 @@ const ACCOUNTING_ONLY = ["/dashboard", "/transactions", "/reports", "/books", "/
 
 export function appForPath(pathname: string, cookieApp: AppKey | null): AppKey {
   if (pathname === "/payroll" || pathname.startsWith("/payroll/")) return "payroll";
+  if (pathname === "/einvoicing" || pathname.startsWith("/einvoicing/")) return "einvoicing";
   if (ACCOUNTING_ONLY.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return "accounting";
   return cookieApp ?? "accounting";
 }
@@ -182,6 +184,34 @@ export const PAYROLL_NAV_SECTIONS: NavSection[] = [
       { href: "/company/branches", label: "Branches", icon: "companies" },
       { href: "/company/setup", label: "Company details", icon: "company" },
       { href: "/payroll/manual", label: "User manual", icon: "manual" },
+    ],
+  },
+];
+
+export const EINVOICING_NAV_SECTIONS: NavSection[] = [
+  {
+    title: "E-Invoicing",
+    icon: "transactions",
+    links: [
+      { href: "/einvoicing/invoices", label: "Sales invoices", icon: "sales" },
+      { href: "/einvoicing/notes", label: "Credit / debit notes", icon: "journal" },
+      { href: "/einvoicing/submission", label: "BIR e-invoice submission", icon: "tax" },
+    ],
+  },
+  {
+    title: "Reports",
+    icon: "reports",
+    links: [{ href: "/einvoicing/reports", label: "Reports & analytics", icon: "income" }],
+  },
+  {
+    title: "Setup",
+    icon: "settings",
+    links: [
+      { href: "/einvoicing/customers", label: "Customers", icon: "customers" },
+      { href: "/einvoicing/products", label: "Products & services", icon: "purchases" },
+      { href: "/einvoicing/settings", label: "E-invoicing settings", icon: "vat" },
+      { href: "/company/branches", label: "Branches", icon: "companies" },
+      { href: "/company/setup", label: "Company details", icon: "company" },
     ],
   },
 ];

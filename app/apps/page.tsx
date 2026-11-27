@@ -1,14 +1,14 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { BookText, Banknote, ArrowRight } from "lucide-react";
+import { BookText, Banknote, FileCheck2, ArrowRight } from "lucide-react";
 import { getCurrentUserRecord } from "@/lib/currentUser";
 import { getAdminActingAsCompanyId } from "@/lib/adminActingAs";
 import { brandingFlags } from "@/lib/branding";
 import { resolveActiveCompanyApps } from "@/lib/userCompanyAccess";
 import { LogoutButton } from "@/components/LogoutButton";
 
-// App launcher shown after login: ARbixo Accounting and ARbixo Payroll share
-// one account, and the user picks which one to open. /apps/open remembers the
+// App launcher shown after login: ARbixo Accounting, Payroll and E-Invoicing
+// share one account, and the user picks which one to open. /apps/open remembers the
 // choice (APP_COOKIE) and sends them to that app's home page.
 const APPS = [
   {
@@ -24,6 +24,13 @@ const APPS = [
     icon: Banknote,
     blurb: "Employees, daily and monthly payroll runs, payslips and statutory deductions.",
     accent: "from-brand-green to-[#2a9467]",
+  },
+  {
+    key: "einvoicing",
+    name: "E-Invoicing",
+    icon: FileCheck2,
+    blurb: "BIR-compliant sales invoices, credit and debit notes, and e-invoice submission to the BIR.",
+    accent: "from-[#7c3aed] to-[#5b21b6]",
   },
 ] as const;
 
@@ -43,13 +50,13 @@ export default async function AppsPage() {
       style={branding.login ? { backgroundImage: "url(/api/branding/login)", backgroundSize: "cover", backgroundPosition: "center" } : undefined}
     >
       {branding.login && <div aria-hidden className="pointer-events-none absolute inset-0 bg-black/20" />}
-      <div className="relative w-full max-w-3xl">
+      <div className={`relative w-full ${apps.length > 2 ? "max-w-5xl" : "max-w-3xl"}`}>
         <div className="mx-auto mb-6 flex w-fit justify-center rounded-xl bg-white p-3 shadow-sm">
           <Image src="/arbixo-wordmark.png" alt="ARbixo" width={1600} height={896} priority className="h-auto max-w-full" style={{ width: 220 }} />
         </div>
         <div className="rounded-2xl bg-[#123A73] p-6 shadow-[0_25px_60px_-15px_rgba(11,42,95,0.55)] ring-1 ring-white/10 sm:p-8">
           <h1 className="text-center text-lg font-medium text-white">Welcome{user.name ? `, ${user.name.split(" ")[0]}` : ""}. Which app do you want to open?</h1>
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={`mt-6 grid grid-cols-1 gap-4 ${apps.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
             {apps.map((a) => (
               <a
                 key={a.key}

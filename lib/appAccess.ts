@@ -2,13 +2,13 @@ import { headers } from "next/headers";
 import type { User } from "@prisma/client";
 import type { AppKey } from "@/lib/navigation";
 
-// Which ARbixo apps (Accounting, Payroll) a user may open. Set per user by a
+// Which ARbixo apps (Accounting, Payroll, E-Invoicing) a user may open. Set per user by a
 // platform admin (Admin › Users). Platform admins themselves are never
 // restricted. Enforced on the /apps launcher, on pages (app layout) and on
 // company-scoped data access for API routes (lib/currentUser.ts), using the
 // request path that middleware.ts forwards in PATH_HEADER.
 
-export const ALL_APPS: AppKey[] = ["accounting", "payroll"];
+export const ALL_APPS: AppKey[] = ["accounting", "payroll", "einvoicing"];
 export const PATH_HEADER = "x-arbixo-path";
 
 /** Cleans a list from a request body: known apps only, no duplicates, in a fixed order. */
@@ -38,6 +38,7 @@ const under = (path: string, prefix: string) => path === prefix || path.startsWi
 /** The app a request path belongs to, or null when it's shared by both. */
 export function appForRequestPath(path: string): AppKey | null {
   if (under(path, "/payroll") || under(path, "/api/payroll")) return "payroll";
+  if (under(path, "/einvoicing") || under(path, "/api/einvoicing")) return "einvoicing";
   if (ACCOUNTING_PAGES.some((p) => under(path, p)) || ACCOUNTING_APIS.some((p) => under(path, p))) return "accounting";
   return null;
 }

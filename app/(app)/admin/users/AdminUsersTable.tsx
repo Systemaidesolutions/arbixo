@@ -154,7 +154,7 @@ export function AdminUsersTable({ users }: { users: AdminUserRow[] }) {
                       <>
                         {SUBTYPE_LABELS[u.subscriberSubtype]}
                         <span className="block text-[11px] text-neutral-400">
-                          {u.appAccess.length === 1 ? (u.appAccess[0] === "payroll" ? "Payroll only" : "Accounting only") : "Accounting + Payroll"}
+                          {(u.appAccess.length ? u.appAccess : ["accounting", "payroll", "einvoicing"]).map((a) => ({ accounting: "Accounting", payroll: "Payroll", einvoicing: "E-Invoicing" } as Record<string, string>)[a] ?? a).join(" + ")}
                         </span>
                       </>
                     )}
