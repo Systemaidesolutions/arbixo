@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_CHART_OF_ACCOUNTS } from "@/lib/defaultChartOfAccounts";
 import { COOPERATIVE_CHART_OF_ACCOUNTS } from "@/lib/cooperativeChartOfAccounts";
@@ -45,21 +46,30 @@ export async function seedDefaultChart(companyId: string): Promise<number> {
 
   const existing = await prisma.account.findMany({
     where: { companyId },
-    select: { id: true, code: true, accountType: true },
+    select: { id: true, code: true },
   });
   const byCode = new Map(existing.map((a) => [a.code, a]));
 
+  // Only link codes this very call just inserted — never re-parent a
+  // pre-existing account (the user's own, or from an earlier seed run) that
+  // happens to share a code with the chart, even if it's a posting leaf
+  // rather than a heading. Collected into one batched UPDATE rather than
+  // one round-trip per account — the cooperative chart alone seeds ~350 of
+  // these, which one-at-a-time risked timing out as a Vercel function.
+  const links: Prisma.Sql[] = [];
   for (const a of chart) {
-    // Only link codes this very call just inserted — never re-parent a
-    // pre-existing account (the user's own, or from an earlier seed run)
-    // that happens to share a code with the chart, even if it's a posting
-    // leaf rather than a heading.
     if (!a.parentCode || existedBefore.has(a.code)) continue;
     const child = byCode.get(a.code);
     const parent = byCode.get(a.parentCode);
-    if (child && parent) {
-      await prisma.$executeRaw`UPDATE "Account" SET "parentAccountId" = ${parent.id} WHERE id = ${child.id}`;
-    }
+    if (child && parent) links.push(Prisma.sql`(${child.id}::text, ${parent.id}::text)`);
+  }
+  if (links.length) {
+    await prisma.$executeRaw`
+      UPDATE "Account" AS acc
+      SET "parentAccountId" = v.parent_id
+      FROM (VALUES ${Prisma.join(links)}) AS v(child_id, parent_id)
+      WHERE acc.id = v.child_id
+    `;
   }
 
   return result.count;
