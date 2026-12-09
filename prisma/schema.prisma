@@ -350,6 +350,7 @@ model Company {
   periodType            PeriodType        @default(CALENDAR)
   fiscalMonthEnd        Int?
   businessType          String?
+  companyType           CompanyType?
   registrationType      RegistrationType
   lineOfBusiness        String?
   telNo                 String?
@@ -666,6 +667,20 @@ enum RegistrationType {
 enum PeriodType {
   CALENDAR
   FISCAL
+}
+
+// The legal entity type, used to pick which default chart of accounts gets
+// seeded when the company is created (lib/seedChart.ts) — e.g. COOPERATIVE
+// gets the CDA MC 2022-24 chart (lib/cooperativeChartOfAccounts.ts) instead
+// of the general default (lib/defaultChartOfAccounts.ts). Separate from the
+// free-text `businessType` field, which stays a descriptive/display-only
+// field and isn't used in any conditional logic.
+enum CompanyType {
+  SOLE_PROPRIETORSHIP
+  PARTNERSHIP
+  CORPORATION
+  ONE_PERSON_CORPORATION
+  COOPERATIVE
 }
 
 enum CustomerType {

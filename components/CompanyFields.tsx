@@ -1,7 +1,8 @@
 "use client";
 
-import type { PeriodType, RegistrationType, TaxClassification } from "@prisma/client";
+import type { CompanyType, PeriodType, RegistrationType, TaxClassification } from "@prisma/client";
 import {
+  COMPANY_TYPE_LABELS,
   MONTHS,
   PERIOD_TYPE_LABELS,
   REGISTRATION_TYPE_LABELS,
@@ -190,15 +191,31 @@ export function CompanyFields({
         </label>
       )}
 
-      {/* Business type + Registration type */}
+      {/* Company type + Business type + Registration type */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className={label}>
+          Company type (optional)
+          <select
+            disabled={readOnly}
+            value={form.companyType ?? ""}
+            onChange={(e) => onChange("companyType", (e.target.value || null) as CompanyType | null)}
+            className={field}
+          >
+            <option value="">— Not specified —</option>
+            {Object.entries(COMPANY_TYPE_LABELS).map(([value, text]) => (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className={label}>
           Business type (optional)
           <input
             disabled={readOnly}
             value={form.businessType ?? ""}
             onChange={(e) => onChange("businessType", e.target.value)}
-            placeholder="Corporation, Partnership, ..."
+            placeholder="Retail, Trading, Services, ..."
             className={field}
           />
         </label>
@@ -318,6 +335,7 @@ export function toCompanyFormState(
     periodType: company?.periodType ?? "CALENDAR",
     fiscalMonthEnd: company?.fiscalMonthEnd ?? 12,
     businessType: company?.businessType ?? "",
+    companyType: company?.companyType ?? null,
     registrationType: company?.registrationType ?? "VAT",
     lineOfBusiness: company?.lineOfBusiness ?? "",
     telNo: company?.telNo ?? "",

@@ -1,21 +1,38 @@
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_CHART_OF_ACCOUNTS } from "@/lib/defaultChartOfAccounts";
+import { COOPERATIVE_CHART_OF_ACCOUNTS } from "@/lib/cooperativeChartOfAccounts";
 
 const norm = (s: string) => s.trim().toLowerCase();
 
 /**
- * Seeds the default nested heading chart into a company. Safe to run on a
- * company that already has accounts: existing codes are skipped, and only the
- * seeded heading rows are (re)parented — a pre-existing account that happens to
- * share a code is never touched. Uses a bulk createMany + raw parent UPDATEs so
- * it doesn't flood the audit trail.
+ * Which default chart a company gets depends on its legal entity type —
+ * a cooperative's statutory chart (CDA MC 2022-24) looks nothing like a
+ * regular business's. Every other company type (including null/unset) gets
+ * the general default.
+ */
+async function defaultChartFor(companyId: string) {
+  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { companyType: true } });
+  return company?.companyType === "COOPERATIVE" ? COOPERATIVE_CHART_OF_ACCOUNTS : DEFAULT_CHART_OF_ACCOUNTS;
+}
+
+/**
+ * Seeds the default chart (headings + a baseline set of posting accounts)
+ * into a company. Safe to run on a company that already has accounts:
+ * existing codes are skipped, and only accounts this call newly created are
+ * (re)parented — a pre-existing account that happens to share a code is
+ * never touched, posting or heading. Uses a bulk createMany + raw parent
+ * UPDATEs so it doesn't flood the audit trail.
  *
  * Returns how many accounts were newly created.
  */
 export async function seedDefaultChart(companyId: string): Promise<number> {
+  const chart = await defaultChartFor(companyId);
+  const before = await prisma.account.findMany({ where: { companyId }, select: { code: true } });
+  const existedBefore = new Set(before.map((a) => a.code));
+
   const result = await prisma.account.createMany({
     skipDuplicates: true,
-    data: DEFAULT_CHART_OF_ACCOUNTS.map((a) => ({
+    data: chart.map((a) => ({
       companyId,
       code: a.code,
       title: a.title,
@@ -32,13 +49,15 @@ export async function seedDefaultChart(companyId: string): Promise<number> {
   });
   const byCode = new Map(existing.map((a) => [a.code, a]));
 
-  for (const a of DEFAULT_CHART_OF_ACCOUNTS) {
-    if (!a.parentCode) continue;
+  for (const a of chart) {
+    // Only link codes this very call just inserted — never re-parent a
+    // pre-existing account (the user's own, or from an earlier seed run)
+    // that happens to share a code with the chart, even if it's a posting
+    // leaf rather than a heading.
+    if (!a.parentCode || existedBefore.has(a.code)) continue;
     const child = byCode.get(a.code);
     const parent = byCode.get(a.parentCode);
-    // Only link the seeded headings — never re-parent a user's own account
-    // that happens to share a code with a default heading.
-    if (child && parent && child.accountType === "HEADING") {
+    if (child && parent) {
       await prisma.$executeRaw`UPDATE "Account" SET "parentAccountId" = ${parent.id} WHERE id = ${child.id}`;
     }
   }

@@ -1,4 +1,4 @@
-import type { PeriodType, RegistrationType, TaxClassification } from "@prisma/client";
+import type { CompanyType, PeriodType, RegistrationType, TaxClassification } from "@prisma/client";
 import { tinError } from "@/lib/tin";
 import { firstSpecialCharError } from "@/lib/textValidation";
 
@@ -10,6 +10,16 @@ export const TAX_CLASSIFICATION_LABELS: Record<TaxClassification, string> = {
 export const REGISTRATION_TYPE_LABELS: Record<RegistrationType, string> = {
   VAT: "VAT Registered",
   NON_VAT: "Non-VAT Registered",
+};
+
+// Drives which default chart of accounts is seeded on company creation
+// (lib/seedChart.ts) — COOPERATIVE gets the CDA MC 2022-24 chart.
+export const COMPANY_TYPE_LABELS: Record<CompanyType, string> = {
+  SOLE_PROPRIETORSHIP: "Sole Proprietorship",
+  PARTNERSHIP: "Partnership",
+  CORPORATION: "Corporation",
+  ONE_PERSON_CORPORATION: "One Person Corporation (OPC)",
+  COOPERATIVE: "Cooperative",
 };
 
 export const PERIOD_TYPE_LABELS: Record<PeriodType, string> = {
@@ -40,6 +50,7 @@ export type CompanyFormPayload = {
   periodType: PeriodType;
   fiscalMonthEnd?: number | null;
   businessType?: string | null;
+  companyType?: CompanyType | null;
   registrationType: RegistrationType;
   lineOfBusiness?: string | null;
   telNo?: string | null;
